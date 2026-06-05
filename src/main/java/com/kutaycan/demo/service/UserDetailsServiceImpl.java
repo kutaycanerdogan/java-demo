@@ -5,6 +5,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import com.kutaycan.demo.entity.User;
 import com.kutaycan.demo.repository.UserRepository;
 
 @Service
