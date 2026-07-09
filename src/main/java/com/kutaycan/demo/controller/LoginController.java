@@ -6,49 +6,53 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam; // Bunu eklemeyi unutmayın
 
 @Controller
 public class LoginController {
 
   private final AuthenticationManager authenticationManager;
 
+  public java.util.logging.Logger logger = java.util.logging.Logger.getLogger(LoginController.class.getName());
+
   public LoginController(AuthenticationManager authenticationManager) {
     this.authenticationManager = authenticationManager;
   }
 
-  // Display login page
   @GetMapping("/login")
   public String login() {
     return "login";
   }
 
-  // Handle form submissions - authenticate and redirect or show error
   @PostMapping("/login")
   public String handleLogin(
-      HttpServletRequest request,
-      HttpServletResponse response,
-      Authentication authentication,
+      @RequestParam("username") String username, // Formdan gelen veriyi yakalıyoruz
+      @RequestParam("password") String password, // Formdan gelen veriyi yakalıyoruz
       Model model) {
-    
+
+    // TEMEL TEST: Buraya bir breakpoint koyun!
+    logger.info("Login isteği geldi: " + username);
+
     try {
-      if (authentication.isAuthenticated()) {
-        // Set the authenticated user in SecurityContext
-        UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(
-            authentication.getPrincipal(), null, authentication.getAuthorities()
-        );
-        
-        org.springframework.security.core.context.SecurityContextHolder
-            .getContext().setAuthentication(token);
-        return "redirect:/api/products";
-      }
-      model.addAttribute("error", true);
-      return "login";
+      // 1. Kullanıcı adı ve şifre ile bir token oluşturuyoruz
+      UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(username,
+          password);
+
+      // 2. AuthenticationManager üzerinden doğrulamayı zorluyoruz
+      Authentication authentication = authenticationManager.authenticate(authenticationToken);
+
+      // 3. Başarılıysa SecurityContext'e kaydediyoruz
+      SecurityContextHolder.getContext().setAuthentication(authentication);
+
+      return "redirect:/api/products";
 
     } catch (BadCredentialsException e) {
+      // Hatalı giriş durumunda sayfaya hata mesajı gönderiyoruz
       model.addAttribute("invalidUsernameOrPassword", true);
       model.addAttribute("errorMessage", "Invalid username or password. Please try again.");
       return "login";
